@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Code Hub — Roblox, Python, Web</title>
+  <style>
+    :root{
+      --bg1:#0f1220;
+      --bg2:#111428;
+      --bg3:#131735;
+      --accent1:#7aa2f7;
+      --accent2:#f78fb3;
+      --accent3:#9ae6b4;
+      --text:#e6e9f0;
+      --muted:#a9afc7;
+      --card:#1b203e80; /* glass */
+      --border:#ffffff22;
+      --shadow:#00000080;
+      --ripple:#ffffff40;
+    }
+
+    /* Reset and base */
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      background: radial-gradient(1200px 800px at 10% 10%, #1a1f3f 0%, var(--bg2) 40%, var(--bg1) 100%);
+      color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      margin:0;
+    }
+
+    /* Animated background blobs */
+    .bg-blob{
+      position: fixed;
+      filter: blur(60px);
+      opacity:.45;
+      mix-blend-mode: screen;
+      z-index:0;
+      pointer-events:none;
+    }
+    .blob1{ width:42vmax; height:42vmax; background: radial-gradient(circle at 30% 30%, #6e8efb 0%, #a777e3 40%, transparent 60%); top:-10vmax; left:-8vmax; animation: float1 18s ease-in-out infinite}
+    .blob2{ width:36vmax; height:36vmax; background: radial-gradient(circle at 70% 60%, #ff9ecd 0%, #ffd29e 35%, transparent 60%); bottom:-10vmax; right:-6vmax; animation: float2 22s ease-in-out infinite}
+    .blob3{ width:34vmax; height:34vmax; background: radial-gradient(circle at 40% 80%, #9be7c9 0%, #6dd3c8 35%, transparent 60%); top:40vh; left:60vw; animation: float3 26s ease-in-out infinite}
+
+    @keyframes float1{ 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(3vmax, -2vmax,0)} }
+    @keyframes float2{ 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(-2vmax, 2vmax,0)} }
+    @keyframes float3{ 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(2vmax, -1vmax,0)} }
+
+    /* Layout */
+    .wrap{
+      position:relative;
+      z-index:1;
+      min-height:100%;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header{
+      padding:28px 24px 8px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      text-decoration:none;
+      color:var(--text);
+      filter:drop-shadow(0 3px 10px var(--shadow));
+    }
+    .brand svg{ width:28px; height:28px }
+    .brand-title{ font-weight:700; letter-spacing:.3px }
+    .sub{ color:var(--muted); font-size:.92rem; margin-top:2px }
+
+    nav{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .nav-btn{
+      position:relative;
+      padding:10px 14px;
+      border-radius:12px;
+      background:linear-gradient(180deg, #ffffff12, #00000010);
+      border:1px solid var(--border);
+      color:var(--text);
+      cursor:pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px -8px var(--shadow);
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+      overflow:hidden;
+    }
+    .nav-btn.active{
+      background: linear-gradient(180deg, #ffffff20, #00000012);
+      border-color:#ffffff44;
+      box-shadow: 0 10px 30px -10px #0008, inset 0 0 0 1px #fff2;
+    }
+    .nav-btn:hover{ transform: translateY(-2px) }
+    .nav-btn:active{ transform: translateY(0) scale(.98) }
+
+    /* Ripple effect */
+    .nav-btn::after{
+      content:"";
+      position:absolute; inset:0;
+      background:radial-gradient(240px circle at var(--rx) var(--ry), var(--ripple), transparent 45%);
+      opacity:0; transition:opacity .2s ease;
+    }
+    .nav-btn.rippling::after{ opacity:1; transition:opacity .45s ease }
+
+    main{
+      padding:16px 24px 40px;
+      flex:1;
+      max-width:1200px;
+      width:100%;
+      margin:0 auto;
+    }
+
+    /* Card grid */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat( auto-fit, minmax(260px, 1fr) );
+      gap:18px;
+      margin-top:18px;
+    }
+    .card{
+      position:relative;
+      border-radius:18px;
+      background: linear-gradient(180deg, var(--card), #0f133980);
+      border:1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px -18px var(--shadow);
+      padding:18px;
+      overflow:hidden;
+      transition: transform .2s ease, box-shadow .25s ease, border-color .2s ease;
+      will-change: transform;
+    }
+    .card:hover{
+      transform: translateY(-4px) rotateX(.5deg) rotateY(.5deg);
+      box-shadow: 0 26px 60px -22px #000a;
+      border-color:#ffffff33;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-1px;
+      border-radius:18px;
+      background: linear-gradient(120deg, #ffffff22, transparent 35%, transparent 65%, #ffffff10);
+      opacity:.35; pointer-events:none;
+      mask-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), black 0%, transparent 60%);
+    }
+
+    .card-head{
+      display:flex; align-items:center; gap:12px; margin-bottom:12px;
+    }
+    .card-head svg{ width:28px; height:28px; filter: drop-shadow(0 2px 6px #0006) }
+    .card-title{ font-weight:700; letter-spacing:.3px }
+    .card-desc{ color:var(--muted); font-size:.95rem; margin-top:2px }
+
+    .btn-row{
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;
+    }
+    .btn{
+      padding:10px 12px;
+      border-radius:12px;
+      background:linear-gradient(180deg, #ffffff10, #00000010);
+      border:1px solid var(--border);
+      color:var(--text);
+      cursor:pointer;
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+      box-shadow: 0 10px 30px -16px var(--shadow);
+    }
+    .btn:hover{ transform: translateY(-2px) }
+    .btn:active{ transform: translateY(0) scale(.98) }
+
+    /* Section */
+    .section{
+      margin-top:28px;
+      padding:18px;
+      border-radius:18px;
+      background: linear-gradient(180deg, var(--card), #10153780);
+      border:1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px -18px var(--shadow);
+    }
+    .section h2{
+      margin:0 0 12px; font-size:1.3rem; letter-spacing:.2px;
+    }
+    .section p{ color:var(--muted); margin:6px 0 12px }
+
+    /* Code block */
+    pre{
+      position:relative;
+      margin:12px 0;
+      border-radius:14px;
+      background: #0b0f24d0;
+      border:1px solid #ffffff1c;
+      padding:14px 12px 38px;
+      overflow:auto;
+      box-shadow: 0 10px 30px -20px var(--shadow);
+    }
+    code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size:.92rem; color:#e8ecff;
+      white-space:pre;
+    }
+    .copy{
+      position:absolute; right:10px; bottom:8px;
+      padding:8px 10px; border-radius:10px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff14, #00000012);
+      color:var(--text); cursor:pointer; font-size:.86rem;
+    }
+    .copy.success{ background: linear-gradient(180deg, #9ae6b455, #2c7a7b55); border-color:#9ae6b4aa }
+
+    /* Footer */
+    footer{
+      margin-top:auto;
+      padding:18px 24px 28px;
+      color:var(--muted);
+    }
+    .wave{
+      width:100%; height:56px; filter: blur(8px) saturate(1.2);
+      background:
+        radial-gradient(120px 12px at 10% 60%, #6e8efb40 60%, transparent 61%),
+        radial-gradient(120px 12px at 30% 40%, #f78fb340 60%, transparent 61%),
+        radial-gradient(120px 12px at 50% 60%, #9ae6b440 60%, transparent 61%),
+        radial-gradient(120px 12px at 70% 40%, #ffd29e40 60%, transparent 61%),
+        radial-gradient(120px 12px at 90% 60%, #6dd3c840 60%, transparent 61%);
+      animation: waveMove 6s ease-in-out infinite;
+      opacity:.6;
+    }
+    @keyframes waveMove{
+      0%,100%{ transform: translateX(0) }
+      50%{ transform: translateX(-3%) }
+    }
+
+    /* Responsive tweaks */
+    @media (max-width:640px){
+      header{ padding:20px 16px 6px }
+      main{ padding:12px 16px 28px }
+      .grid{ gap:14px }
+      .card{ padding:14px }
+      .section{ padding:14px }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated blobs -->
+  <div class="bg-blob blob1"></div>
+  <div class="bg-blob blob2"></div>
+  <div class="bg-blob blob3"></div>
+
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#home" data-route="home">
+        <!-- Inline logo -->
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 5h14v14H5z" fill="#7aa2f7" opacity=".25"/>
+          <path d="M8 8h8v8H8z" fill="#f78fb3" opacity=".35"/>
+          <path d="M10.5 10.5h3v3h-3z" fill="#9ae6b4" opacity=".8"/>
+        </svg>
+        <div>
+          <div class="brand-title">Code Hub</div>
+          <div class="sub">Roblox • Python • Web</div>
+        </div>
+      </a>
+
+      <nav>
+        <button class="nav-btn active" data-route="home">Главная</button>
+        <button class="nav-btn" data-route="roblox">Roblox Scripts</button>
+        <button class="nav-btn" data-route="python">Python Scripts</button>
+        <button class="nav-btn" data-route="web">Web Scripts</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Home cards -->
+      <section class="grid route" id="route-home">
+        <!-- Roblox -->
+        <article class="card" data-route="roblox">
+          <div class="card-head">
+            <!-- Roblox-ish cube icon -->
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 9l9-6 9 6-9 6-9-6z" fill="#7aa2f7" opacity=".45"/>
+              <path d="M12 15l9-6v9l-9 6v-9z" fill="#f78fb3" opacity=".35"/>
+              <path d="M12 15L3 9v9l9 6v-9z" fill="#9ae6b4" opacity=".35"/>
+            </svg>
+            <div>
+              <div class="card-title">Roblox Scripts</div>
+              <div class="card-desc">ClientId, UserId, PlaceId, GameId, GUI‑логика</div>
+            </div>
+          </div>
+          <p class="card-desc">Готовые сниппеты для LocalScript и ServerScript, аккуратно разложенные по задачам.</p>
+          <div class="btn-row">
+            <button class="btn" data-route="roblox">Открыть</button>
+          </div>
+        </article>
+
+        <!-- Python -->
+        <article class="card" data-route="python">
+          <div class="card-head">
+            <!-- Python snake icon -->
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 5h6a4 4 0 014 4v3H9a3 3 0 01-3-3V5z" fill="#7aa2f7"/>
+              <circle cx="9.5" cy="7.5" r="1" fill="#0f1220"/>
+              <path d="M18 19h-6a4 4 0 01-4-4v-3h7a3 3 0 013 3v4z" fill="#f78fb3"/>
+              <circle cx="14.5" cy="16.5" r="1" fill="#0f1220"/>
+            </svg>
+            <div>
+              <div class="card-title">Python Scripts</div>
+              <div class="card-desc">CLI, requests, argparse, быстрые утилиты</div>
+            </div>
+          </div>
+          <p class="card-desc">Мини‑инструменты: HTTP запросы, парсинг аргументов, шаблон под проект.</p>
+          <div class="btn-row">
+            <button class="btn" data-route="python">Открыть</button>
+          </div>
+        </article>
+
+        <!-- Web -->
+        <article class="card" data-route="web">
+          <div class="card-head">
+            <!-- Web globe icon -->
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="#9ae6b4" stroke-width="2" opacity=".8"/>
+              <path d="M3 12h18M12 3v18" stroke="#7aa2f7" stroke-width="1.6" opacity=".7"/>
+              <path d="M6 8c2 2 6 2 8 0M6 16c2-2 6-2 8 0" stroke="#f78fb3" stroke-width="1.4" opacity=".7"/>
+            </svg>
+            <div>
+              <div class="card-title">Web Scripts</div>
+              <div class="card-desc">Vanilla JS, fetch, localStorage, utils</div>
+            </div>
+          </div>
+          <p class="card-desc">Полезные утилиты для сайтов: хранение, запросы, мини‑компоненты.</p>
+          <div class="btn-row">
+            <button class="btn" data-route="web">Открыть</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Roblox section -->
+      <section class="section route" id="route-roblox" hidden>
+        <h2>Roblox scripts</h2>
+        <p>Идентификаторы клиента и игрока, плюс примеры использования в LocalScript и проверка игры.</p>
+
+        <h3>Get ClientId (LocalScript)</h3>
+        <pre><code data-lang="lua">local RbxAnalyticsService = game:GetService("RbxAnalyticsService")
+
+local clientId = RbxAnalyticsService:GetClientId()
+print("Your Client Id is: " .. clientId)
+
+-- Примечание:
+-- ClientId относится к установке/устройству, а НЕ к аккаунту игрока.
+-- Используй для аналитики и отладки, не для персонификации аккаунта.</code><button class="copy">Копировать</button></pre>
+
+        <h3>Player.UserId, Player.Name, PlaceId, GameId</h3>
+        <pre><code data-lang="lua">local Players = game:GetService("Players")
+local player = Players.LocalPlayer -- Только в LocalScript
+
+print("Player Name:", player.Name)
+print("Player UserId:", player.UserId)
+print("PlaceId:", game.PlaceId)
+print("GameId:", game.GameId)</code><button class="copy">Копировать</button></pre>
+
+        <h3>Ограничить скрипт для определённой игры/места</h3>
+        <pre><code data-lang="lua">local allowedGameId = 1234567890 -- замените на свой GameId
+local allowedPlaceId = 9876543210 -- замените на свой PlaceId
+
+if game.GameId ~= allowedGameId or game.PlaceId ~= allowedPlaceId then
+    warn("Скрипт отключён: не тот GameId/PlaceId")
+    return
+end
+
+print("Скрипт активирован: правильная игра и место!")</code><button class="copy">Копировать</button></pre>
+
+        <div class="btn-row">
+          <button class="btn" data-route="home">Назад</button>
+        </div>
+      </section>
+
+      <!-- Python section -->
+      <section class="section route" id="route-python" hidden>
+        <h2>Python scripts</h2>
+        <p>Шаблоны CLI‑утилит и HTTP‑запросов. Готово к копированию и запуску.</p>
+
+        <h3>CLI шаблон (argparse)</h3>
+        <pre><code data-lang="python">#!/usr/bin/env python3
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser(description="Мини CLI утилита")
+    parser.add_argument("--name", "-n", default="world", help="Имя для приветствия")
+    parser.add_argument("--times", "-t", type=int, default=1, help="Сколько раз вывести")
+    args = parser.parse_args()
+
+    for i in range(args.times):
+        print(f"Hello, {args.name}! ({i+1})")
+
+if __name__ == "__main__":
+    main()</code><button class="copy">Копировать</button></pre>
+
+        <h3>HTTP запрос (requests)</h3>
+        <pre><code data-lang="python">#!/usr/bin/env python3
+import requests
+
+def fetch_json(url: str):
+    r = requests.get(url, timeout=10)
+    r.raise_for_status()
+    return r.json()
+
+if __name__ == "__main__":
+    data = fetch_json("https://api.github.com/repos/python/cpython")
+    print({"name": data.get("name"), "stars": data.get("stargazers_count")})</code><button class="copy">Копировать</button></pre>
+
+        <h3>Быстрая утилита: env и платформа</h3>
+        <pre><code data-lang="python">#!/usr/bin/env python3
+import os, platform, json
+
+info = {
+    "platform": platform.platform(),
+    "python_version": platform.python_version(),
+    "cwd": os.getcwd(),
+    "env_sample": {k: os.environ.get(k) for k in ["USER", "USERNAME", "HOME", "PATH"]},
+}
+print(json.dumps(info, ensure_ascii=False, indent=2))</code><button class="copy">Копировать</button></pre>
+
+        <div class="btn-row">
+          <button class="btn" data-route="home">Назад</button>
+        </div>
+      </section>
+
+      <!-- Web section -->
+      <section class="section route" id="route-web" hidden>
+        <h2>Web scripts</h2>
+        <p>Vanilla JS: fetch, localStorage helpers, мини‑тост и дебаунс.</p>
+
+        <h3>Fetch JSON с таймаутом</h3>
+        <pre><code data-lang="js">async function fetchJSON(url, { timeout = 10000, headers = {} } = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+
+  const res = await fetch(url, { headers, signal: ctrl.signal });
+  clearTimeout(t);
+
+  if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
+  return res.json();
+}
+
+// Пример:
+// fetchJSON("/api/data").then(console.log).catch(console.error);</code><button class="copy">Копировать</button></pre>
+
+        <h3>localStorage utils (с JSON)</h3>
+        <pre><code data-lang="js">const store = {
+  get(key, fallback = null) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  },
+  remove(key) { localStorage.removeItem(key); }
+};
+
+// Пример:
+// store.set("stats", { day: 12, words: 78 });
+// const stats = store.get("stats", { day: 0, words: 0 });</code><button class="copy">Копировать</button></pre>
+
+        <h3>Toast уведомление</h3>
+        <pre><code data-lang="html">&lt;style&gt;
+.toast{
+  position: fixed; left:50%; bottom:22px; transform: translateX(-50%);
+  background: #101537ee; color:#e6e9f0; border:1px solid #ffffff22;
+  padding:10px 14px; border-radius:12px; backdrop-filter: blur(8px);
+  box-shadow: 0 16px 40px -18px #0008; opacity:0; pointer-events:none;
+  transition: opacity .25s ease, transform .25s ease;
+}
+.toast.show{ opacity:1; transform: translateX(-50%) translateY(-4px) }
+&lt;/style&gt;
+
+&lt;div id="toast" class="toast"&gt;&lt;/div&gt;
+&lt;script&gt;
+function toast(msg, ms = 1800){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(() => t.classList.remove("show"), ms);
+}
+// Пример:
+// toast("Сохранено!");
+&lt;/script&gt;</code><button class="copy">Копировать</button></pre>
+
+        <h3>Debounce</h3>
+        <pre><code data-lang="js">function debounce(fn, wait = 200){
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), wait);
+  };
+}
+
+// Пример:
+// const onResize = debounce(() => console.log("resize"), 250);
+// window.addEventListener("resize", onResize);</code><button class="copy">Копировать</button></pre>
+
+        <div class="btn-row">
+          <button class="btn" data-route="home">Назад</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wave"></div>
+      <div class="sub">Сделано для быстрого доступа к кодам. Добавляй свои сниппеты — всё в одном файле.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Routing
+    const routes = ["home","roblox","python","web"];
+    const buttons = document.querySelectorAll("[data-route]");
+    const sections = Object.fromEntries(routes.map(r => [r, document.getElementById("route-"+r)]));
+
+    function setRoute(r){
+      routes.forEach(k => {
+        sections[k].hidden = k !== r;
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.route === r);
+        });
+      });
+      // scroll to top smoothly
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      // update hash
+      history.replaceState(null, "", "#"+r);
+    }
+
+    // Init from hash
+    const initial = location.hash.replace("#","");
+    setRoute(routes.includes(initial) ? initial : "home");
+
+    // Handle clicks
+    buttons.forEach(b => {
+      b.addEventListener("click", (e) => {
+        const r = b.dataset.route;
+        if (!routes.includes(r)) return;
+        setRoute(r);
+      });
+    });
+
+    // Card parallax and highlight glow
+    document.querySelectorAll(".card").forEach(card => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty("--mx", x+"px");
+        card.style.setProperty("--my", y+"px");
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.removeProperty("--mx");
+        card.style.removeProperty("--my");
+      });
+      // Make the whole card navigate
+      card.addEventListener("click", () => {
+        const r = card.dataset.route;
+        if (r) setRoute(r);
+      });
+    });
+
+    // Ripple on nav buttons
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("pointerdown", (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        btn.style.setProperty("--rx", x+"px");
+        btn.style.setProperty("--ry", y+"px");
+        btn.classList.add("rippling");
+        setTimeout(() => btn.classList.remove("rippling"), 300);
+      });
+    });
+
+    // Copy code blocks
+    document.querySelectorAll("pre").forEach(pre => {
+      const btn = pre.querySelector(".copy");
+      if (!btn) return;
+      btn.addEventListener("click", async () => {
+        const code = pre.querySelector("code");
+        const text = code.innerText;
+        try{
+          await navigator.clipboard.writeText(text);
+          btn.classList.add("success");
+          btn.textContent = "Скопировано!";
+          setTimeout(() => {
+            btn.classList.remove("success");
+            btn.textContent = "Копировать";
+          }, 1200);
+        }catch(e){
+          // fallback: select and copy
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          const ok = document.execCommand("copy");
+          sel.removeAllRanges();
+          btn.classList.toggle("success", ok);
+          btn.textContent = ok ? "Скопировано!" : "Ошибка копирования";
+          setTimeout(() => { btn.classList.remove("success"); btn.textContent = "Копировать"; }, 1200);
+        }
+      });
+    });
+
+    // Keep route in sync on hash change (if user edits URL)
+    window.addEventListener("hashchange", () => {
+      const r = location.hash.replace("#","");
+      if (routes.includes(r)) setRoute(r);
+    });
+  </script>
+</body>
+</html>
